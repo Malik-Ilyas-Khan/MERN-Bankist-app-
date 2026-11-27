@@ -66,14 +66,12 @@ app.get('/health', (req, res) => {
     timestamp: new Date().toISOString(),
   });
 });
-
 // API routes
 app.use('/auth', authLimiter, authRoutes);
 app.use('/transactions', sensitiveTxLimiter, transactionRoutes);
 // app.use('/api/loans', sensitiveTxLimiter, loanRoutes);
 app.use('/account', sensitiveTxLimiter, accountRoutes);
 app.use('/admin', adminRoutes);
-
 // Error handling
 app.use(notFound);
 app.use(errorHandler);
