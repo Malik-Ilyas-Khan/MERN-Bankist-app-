@@ -57,10 +57,10 @@ app.use(express.json({ limit: '20kb' }));
 app.use(cookieParser());
 
 // General API rate limiter
-app.use('/api', generalApiLimiter);
+app.use('/', generalApiLimiter);
 
 // Health check
-app.get('/api/health', (req, res) => {
+app.get('/health', (req, res) => {
   res.status(200).json({
     status: 'ok',
     timestamp: new Date().toISOString(),
@@ -68,11 +68,11 @@ app.get('/api/health', (req, res) => {
 });
 
 // API routes
-app.use('/api/auth', authLimiter, authRoutes);
-app.use('/api/transactions', sensitiveTxLimiter, transactionRoutes);
+app.use('/auth', authLimiter, authRoutes);
+app.use('/transactions', sensitiveTxLimiter, transactionRoutes);
 // app.use('/api/loans', sensitiveTxLimiter, loanRoutes);
-app.use('/api/account', sensitiveTxLimiter, accountRoutes);
-app.use('/api/admin', adminRoutes);
+app.use('/account', sensitiveTxLimiter, accountRoutes);
+app.use('/admin', adminRoutes);
 
 // Error handling
 app.use(notFound);
