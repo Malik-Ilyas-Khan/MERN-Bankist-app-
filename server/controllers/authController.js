@@ -31,7 +31,6 @@ export const registerUser = async (req, res) => {
       pin,
     } = req.body;
 
-    // Validate required fields
     if (
       !name?.trim() ||
       !email?.trim() ||
@@ -70,7 +69,6 @@ export const registerUser = async (req, res) => {
 
     const normalizedEmail = email.trim().toLowerCase();
 
-    // Check duplicate email
     const existingUser = await User.findOne({
       email: normalizedEmail,
     });
@@ -81,10 +79,8 @@ export const registerUser = async (req, res) => {
       });
     }
 
-    // Generate account number
     const accountNumber = await generateUniqueAccountNumber();
 
-    // Create user
     const user = await User.create({
       name: name.trim(),
       email: normalizedEmail,
@@ -96,7 +92,6 @@ export const registerUser = async (req, res) => {
       accountStatus: 'ACTIVE',
     });
 
-    // Create opening deposit transaction
     await Transaction.create({
       user: user._id,
       transactionType: 'DEPOSIT',
@@ -108,7 +103,6 @@ export const registerUser = async (req, res) => {
       status: 'COMPLETED',
     });
 
-    // Generate authentication cookie
     sendTokenCookie(res, user._id);
 
     return res.status(201).json({
@@ -144,7 +138,7 @@ export const loginUser = async (req, res) => {
   try {
     const { email, password } = req.body;
 
-    if (!email || !password) {
+    if (!email?.trim() || !password) {
       return res.status(400).json({
         message: 'Please provide both email and password.',
       });
@@ -169,6 +163,7 @@ export const loginUser = async (req, res) => {
     sendTokenCookie(res, user._id);
 
     return res.status(200).json({
+      success: true,
       message: 'Login successful.',
       user: sanitizeUser(user),
     });
@@ -184,17 +179,17 @@ export const loginUser = async (req, res) => {
 
 // LOGOUT USER
 export const logoutUser = (req, res) => {
-  const isProd = process.env.NODE_ENV === 'production';
+  const isProduction = process.env.NODE_ENV === 'production';
 
-  res.cookie('bank_jwt', '', {
+  res.clearCookie('bank_jwt', {
     httpOnly: true,
-    secure: isProd,
-    sameSite: isProd ? 'none' : 'lax',
-    expires: new Date(0),
+    secure: isProduction,
+    sameSite: isProduction ? 'none' : 'lax',
     path: '/',
   });
 
   return res.status(200).json({
+    success: true,
     message: 'Logged out successfully.',
   });
 };
@@ -202,6 +197,13 @@ export const logoutUser = (req, res) => {
 // GET CURRENT USER
 export const getMe = async (req, res) => {
   try {
+    if (!req.user) {
+      return res.status(401).json({
+        success: false,
+        message: 'Not authenticated.',
+      });
+    }
+
     const transactions = await Transaction.find({
       user: req.user._id,
     })
@@ -209,6 +211,7 @@ export const getMe = async (req, res) => {
       .lean();
 
     return res.status(200).json({
+      success: true,
       user: sanitizeUser(req.user),
       transactions,
     });

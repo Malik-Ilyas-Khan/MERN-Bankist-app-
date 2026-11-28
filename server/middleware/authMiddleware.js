@@ -8,31 +8,36 @@ export const protect = async (req, res, next) => {
 
     if (!token) {
       return res.status(401).json({
-        message: 'Not authorized. Please log in.',
+        success: false,
+        message: 'Not authenticated. Please log in.',
       });
     }
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const secret = process.env.JWT_SECRET;
+
+    if (!secret) {
+      console.error('JWT_SECRET is missing from environment variables.');
+
+      return res.status(500).json({
+        success: false,
+        message: 'Authentication configuration error.',
+      });
+    }
+
+    const decoded = jwt.verify(token, secret);
 
     const user = await User.findById(decoded.id);
 
     if (!user) {
       return res.status(401).json({
-        message: 'Account no longer exists.',
+        success: false,
+        message: 'Account associated with this session was not found.',
       });
     }
 
     if (user.accountStatus !== 'ACTIVE') {
-      const isProd = process.env.NODE_ENV === 'production';
-
-      res.cookie('bank_jwt', '', {
-        httpOnly: true,
-        secure: isProd,
-        sameSite: isProd ? 'strict' : 'lax',
-        expires: new Date(0),
-      });
-
       return res.status(403).json({
+        success: false,
         message: `Access denied. Your account is ${user.accountStatus}.`,
       });
     }
@@ -40,18 +45,20 @@ export const protect = async (req, res, next) => {
     req.user = user;
 
     next();
-
   } catch (error) {
+    console.error('AUTHENTICATION ERROR:', error.message);
+
     return res.status(401).json({
+      success: false,
       message: 'Invalid or expired session. Please log in again.',
     });
   }
 };
 
-
 export const requireAdmin = (req, res, next) => {
   if (!req.user || req.user.role !== 'admin') {
     return res.status(403).json({
+      success: false,
       message:
         'Forbidden: Administrator privileges are required for this operation.',
     });
